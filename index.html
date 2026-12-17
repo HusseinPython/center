@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نظام إدارة السنتر التعليمي — ديمو (CRUD كامل)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14201e; --paper:#f4f1ea; --panel:#ffffff; --line:#ddd7c8;
+    --teal:#1f4741; --teal-dark:#143430; --teal-soft:#e2ece9;
+    --amber:#c17a2e; --amber-soft:#f1e3cf;
+    --plum:#8a3f52; --plum-soft:#f1dee2;
+    --c4:#3f5a73; --c4-soft:#e2e8ed;
+    --c5:#7a6a2e; --c5-soft:#f1ecd9;
+    --c6:#5a4632; --c6-soft:#ece3da;
+    --ok:#2f6b4f; --ok-soft:#e3efe6;
+    --warn:#a13d2b; --warn-soft:#f6e2dc;
+    --muted:#6b6256;
+    font-family:'Tajawal',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);min-height:100vh;}
+  .shell{max-width:1100px;margin:0 auto;padding:26px 18px 60px;}
+  header{text-align:center;margin-bottom:20px;}
+  header h1{font-size:26px;font-weight:900;margin:0 0 4px;}
+  header p{color:var(--muted);margin:0;font-size:14px;}
+
+  nav{display:flex;gap:8px;justify-content:center;margin:20px 0 26px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;flex-wrap:wrap;}
+  nav button{flex:1;min-width:140px;border:none;background:transparent;font-family:inherit;padding:10px 10px;border-radius:10px;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;transition:.15s;}
+  nav button.active{background:var(--teal);color:#fff;}
+
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  /* calendar */
+  .legend{display:flex;gap:14px;justify-content:center;margin-bottom:16px;font-size:13px;flex-wrap:wrap;}
+  .legend span{display:flex;align-items:center;gap:6px;}
+  .legend i{width:11px;height:11px;border-radius:3px;display:inline-block;}
+  .cal-wrap{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;overflow-x:auto;}
+  .cal-grid{display:flex;min-width:620px;}
+  .cal-axis{width:52px;flex-shrink:0;position:relative;}
+  .cal-axis .hr{position:absolute;right:0;font-size:11px;color:var(--muted);transform:translateY(-50%);}
+  .cal-day{flex:1;border-right:1px solid var(--line);position:relative;min-width:150px;}
+  .cal-day:first-child{border-right:none;}
+  .cal-day-head{text-align:center;font-weight:700;font-size:13.5px;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:4px;}
+  .cal-body{position:relative;}
+  .cal-line{position:absolute;right:0;left:0;border-top:1px dashed var(--line);}
+  .block{position:absolute;right:4px;left:4px;border-radius:9px;padding:6px 8px;color:#fff;font-size:11.5px;line-height:1.35;cursor:pointer;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.12);}
+  .block b{display:block;font-size:12.5px;}
+  .block.math{background:var(--teal);} .block.eng{background:var(--amber);} .block.chem{background:var(--plum);}
+  .block.c4{background:var(--c4);} .block.c5{background:var(--c5);} .block.c6{background:var(--c6);}
+
+  /* management */
+  .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  @media(max-width:980px){.cols{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:620px){.cols{grid-template-columns:1fr;}}
+  .col h2{font-size:15px;margin:0 0 10px;}
+  .add-btn{width:100%;border:1px dashed var(--line);background:transparent;border-radius:12px;padding:9px;font-family:inherit;font-size:13px;color:var(--teal);cursor:pointer;margin-bottom:10px;}
+  .add-btn:hover{border-color:var(--teal);background:var(--teal-soft);}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:10px;}
+  .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;}
+  .card b{display:block;font-size:14px;}
+  .card .meta{color:var(--muted);font-size:12px;line-height:1.6;margin-top:2px;}
+  .icon-btn{background:transparent;border:none;cursor:pointer;font-size:13px;padding:2px 4px;color:var(--muted);flex-shrink:0;}
+  .icon-btn:hover{color:var(--ink);}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;margin-left:4px;margin-top:5px;}
+  .tag.math{background:var(--teal-soft);color:var(--teal-dark);}
+  .tag.eng{background:var(--amber-soft);color:#8a5a1f;}
+  .tag.chem{background:var(--plum-soft);color:var(--plum);}
+  .tag.c4{background:var(--c4-soft);color:var(--c4);}
+  .tag.c5{background:var(--c5-soft);color:var(--c5);}
+  .tag.c6{background:var(--c6-soft);color:var(--c6);}
+  .bal-ok{color:var(--ok);font-weight:700;}
+  .bal-due{color:var(--warn);font-weight:700;}
+
+  /* scanner */
+  .scan-card{background:var(--teal);color:#fdfbf6;border-radius:20px;padding:26px 24px;text-align:center;box-shadow:0 10px 30px -12px rgba(20,52,48,.45);margin-bottom:20px;}
+  .scan-card .dot{width:10px;height:10px;border-radius:50%;background:#7fd8b5;display:inline-block;margin-left:8px;animation:pulse 1.6s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .scan-card .status{font-size:15px;color:#bfe3d6;margin-bottom:10px;}
+  .scan-card input{width:100%;max-width:420px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3);color:#fff;text-align:center;font-size:17px;padding:12px 16px;border-radius:12px;outline:none;}
+  .scan-card input::placeholder{color:#cfe3dd;}
+  .clock{font-size:13px;color:#9fcab9;margin-top:10px;}
+  .sim-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:22px;}
+  .sim-btn{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-family:inherit;font-size:13.5px;cursor:pointer;transition:border-color .15s, transform .1s;}
+  .sim-btn:hover{border-color:var(--teal);transform:translateY(-1px);}
+  .sim-btn small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px;}
+  .board{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;}
+  .board h2{font-size:15px;margin:0 0 10px;}
+  .log-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
+  .log-row:last-child{border-bottom:none;}
+  .log-row .meta{color:var(--muted);font-size:12px;}
+  .pill{font-size:11.5px;padding:3px 10px;border-radius:999px;font-weight:700;}
+  .pill.ok{background:var(--ok-soft);color:var(--ok);}
+  .pill.due{background:var(--warn-soft);color:var(--warn);}
+  .empty{color:var(--muted);font-size:13.5px;text-align:center;padding:12px 0;}
+
+  /* modal + forms */
+  .overlay{position:fixed;inset:0;background:rgba(20,32,30,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50;opacity:0;pointer-events:none;transition:opacity .18s;}
+  .overlay.show{opacity:1;pointer-events:auto;}
+  .modal{background:var(--panel);border-radius:20px;width:100%;max-width:440px;padding:24px 22px;transform:translateY(10px) scale(.98);transition:transform .18s;box-shadow:0 30px 60px -20px rgba(0,0,0,.35);max-height:85vh;overflow-y:auto;}
+  .overlay.show .modal{transform:translateY(0) scale(1);}
+  .avatar{width:50px;height:50px;border-radius:14px;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;margin-bottom:10px;}
+  .modal h3{margin:0 0 2px;font-size:18px;}
+  .modal .sub{color:var(--muted);font-size:13px;margin-bottom:12px;}
+  .confirm-tick{display:flex;align-items:center;gap:8px;background:var(--ok-soft);color:var(--ok);border-radius:10px;padding:9px 11px;font-size:13.5px;font-weight:700;margin-bottom:12px;}
+  .pay-box{border:1px dashed var(--line);border-radius:12px;padding:13px;margin-bottom:12px;}
+  .pay-box .row{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:9px;}
+  .pay-box .row b{color:var(--warn);}
+  .pay-inputs{display:flex;gap:8px;}
+  .pay-inputs input{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 9px;font-family:inherit;font-size:13.5px;}
+  .btn{border:none;border-radius:10px;padding:9px 15px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;}
+  .btn.amber{background:var(--amber);color:#fff;}
+  .btn.teal{background:var(--teal);color:#fff;}
+  .btn.warn{background:var(--warn);color:#fff;}
+  .btn.block{width:100%;padding:11px;font-size:14.5px;margin-top:4px;}
+  .btn.ghost{background:transparent;color:var(--muted);}
+  .paid-banner{background:var(--ok-soft);color:var(--ok);border-radius:10px;padding:9px 11px;font-size:13px;font-weight:700;margin-bottom:12px;}
+  .choice-list{display:flex;flex-direction:column;gap:8px;margin-bottom:6px;}
+  .choice-btn{text-align:right;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:11px 13px;cursor:pointer;font-family:inherit;}
+  .choice-btn b{display:block;font-size:14px;}
+  .choice-btn span{color:var(--muted);font-size:12px;}
+  .choice-btn:hover{border-color:var(--amber);}
+  .warn-banner{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:9px 11px;font-size:13px;font-weight:700;margin-bottom:12px;}
+  .roster{font-size:12.5px;color:var(--muted);line-height:1.8;}
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px;}
+  .field input,.field select{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-family:inherit;font-size:13.5px;background:#fff;}
+  .field.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .form-actions{display:flex;gap:8px;margin-top:6px;}
+  .form-actions .btn{flex:1;}
+  .enroll-row{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;}
+  .enroll-row .info{flex:1;font-size:12.5px;}
+  .enroll-row .info b{display:block;font-size:13px;}
+  .enroll-row input{width:80px;border:1px solid var(--line);border-radius:8px;padding:5px 7px;font-family:inherit;font-size:12.5px;}
+  hr.sep{border:none;border-top:1px solid var(--line);margin:14px 0;}
+  footer{margin-top:24px;color:var(--muted);font-size:12px;text-align:center;}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <h1>نظام إدارة السنتر التعليمي</h1>
+    <p>ديمو كامل: إضافة وتعديل وحذف للمدرسين والمواد والمجموعات والطلاب — كل حاجة متصلة ببعض.</p>
+  </header>
+
+  <nav>
+    <button class="active" data-tab="calendar">📅 التقويم</button>
+    <button data-tab="manage">👥 الإدارة الكاملة</button>
+    <button data-tab="scan">🔳 شاشة الحضور</button>
+  </nav>
+
+  <section class="panel active" id="panel-calendar">
+    <div class="legend" id="legend"></div>
+    <div class="cal-wrap"><div class="cal-grid" id="calGrid"></div></div>
+  </section>
+
+  <section class="panel" id="panel-manage">
+    <div class="cols">
+      <div class="col">
+        <h2>المدرسين</h2>
+        <button class="add-btn" onclick="openTeacherForm()">+ إضافة مدرس</button>
+        <div id="teacherList"></div>
+      </div>
+      <div class="col">
+        <h2>المواد</h2>
+        <button class="add-btn" onclick="openSubjectForm()">+ إضافة مادة</button>
+        <div id="subjectList"></div>
+      </div>
+      <div class="col">
+        <h2>المجموعات / الحصص</h2>
+        <button class="add-btn" onclick="openGroupForm()">+ إضافة مجموعة</button>
+        <div id="groupList"></div>
+      </div>
+      <div class="col">
+        <h2>الطلاب</h2>
+        <button class="add-btn" onclick="openStudentForm()">+ إضافة طالب</button>
+        <div id="studentList"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-scan">
+    <div class="scan-card">
+      <div class="status"><span class="dot"></span> جاهز للمسح — يوم الأحد</div>
+      <input id="scanInput" type="text" placeholder="امسح كود الطالب هنا... (أو دوس زرار تجربة تحت)">
+      <div class="clock">الوقت الحالي (تجريبي): <b>4:15 م</b></div>
+    </div>
+    <div class="sim-row" id="simRow"></div>
+    <div class="board">
+      <h2>سجل الحضور اليوم</h2>
+      <div id="log"><div class="empty">لسه محدش عمل سكان</div></div>
+    </div>
+  </section>
+
+  <footer>ديمو تعليمي فقط — لا يوجد اتصال بأي سيرفر حقيقي، كل البيانات في الذاكرة وبتتصفّر لو عملت Refresh.</footer>
+</div>
+
+<div class="overlay" id="overlay"><div class="modal" id="modalBody"></div></div>
+
+<script>
+/* =========================================================
+   DATA MODEL
+   ========================================================= */
+function t(h,m){ return h*60+m; }
+function fmt(min){ let h=Math.floor(min/60), m=min%60; const s=h>=12?'م':'ص'; let h12=h%12; if(h12===0)h12=12; return h12+':'+String(m).padStart(2,'0')+' '+s; }
+const DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'];
+const PALETTE = ['math','eng','chem','c4','c5','c6'];
+
+let teachers = {
+  T1:{name:'كريم فتحي'}, T2:{name:'منى سامي'}, T3:{name:'هاني عادل'}
+};
+let subjects = {
+  SUB1:{name:'رياضيات', cls:'math', teacherId:'T1', price:1000},
+  SUB2:{name:'English', cls:'eng',  teacherId:'T2', price:1000},
+  SUB3:{name:'كيمياء',  cls:'chem', teacherId:'T3', price:1200}
+};
+let groups = {
+  G1:{name:'رياضيات - مجموعة أ', subjectId:'SUB1', day:0, start:t(16,0), end:t(18,0), kind:'عادية'},
+  G2:{name:'رياضيات - مجموعة ب', subjectId:'SUB1', day:0, start:t(16,0), end:t(18,0), kind:'عادية'},
+  G3:{name:'English - مجموعة ب', subjectId:'SUB2', day:0, start:t(16,0), end:t(17,30), kind:'عادية'},
+  G4:{name:'كيمياء - حصة تعويضية', subjectId:'SUB3', day:0, start:t(16,30), end:t(18,0), kind:'تعويضية'},
+  G5:{name:'كيمياء - مجموعة أ', subjectId:'SUB3', day:0, start:t(18,0), end:t(20,0), kind:'عادية'},
+  G6:{name:'English - مجموعة أ', subjectId:'SUB2', day:2, start:t(16,0), end:t(17,30), kind:'عادية'},
+  G7:{name:'رياضيات - حصة زيادة', subjectId:'SUB1', day:2, start:t(17,30), end:t(19,0), kind:'زيادة'},
+  G8:{name:'كيمياء - مجموعة ب', subjectId:'SUB3', day:4, start:t(16,0), end:t(18,0), kind:'عادية'}
+};
+let students = {
+  "S-1001":{ name:'أحمد مصطفى', enroll:[{groupId:'G1', paid:1000}] },
+  "S-1002":{ name:'سارة علي',  enroll:[{groupId:'G3', paid:600} ] },
+  "S-1003":{ name:'يوسف حسن', enroll:[{groupId:'G2', paid:1000},{groupId:'G4', paid:1200}] },
+  "S-1004":{ name:'منى سعيد', enroll:[{groupId:'G5', paid:300} ] }
+};
+let teacherSeq=3, subjectSeq=3, groupSeq=8, studentSeq=1004;
+const newTeacherId=()=>'T'+(++teacherSeq);
+const newSubjectId=()=>'SUB'+(++subjectSeq);
+const newGroupId=()=>'G'+(++groupSeq);
+const newStudentId=()=>'S-'+(++studentSeq);
+
+function studentsInGroup(groupId){
+  return Object.entries(students).filter(([id,s])=>s.enroll.some(e=>e.groupId===groupId)).map(([id])=>id);
+}
+function priceOf(groupId){ return subjects[groups[groupId].subjectId].price; }
+function groupsOverlap(a,b){ return a.day===b.day && a.start<b.end && b.start<a.end; }
+
+/* =========================================================
+   MODAL HELPERS
+   ========================================================= */
+const overlay=document.getElementById('overlay'), modalBody=document.getElementById('modalBody');
+function openModal(html){ modalBody.innerHTML=html; overlay.classList.add('show'); }
+function closeModal(){ overlay.classList.remove('show'); }
+window.closeModal=closeModal;
+overlay.addEventListener('click', e=>{ if(e.target===overlay) closeModal(); });
+
+/* =========================================================
+   CALENDAR
+   ========================================================= */
+const DAY_START=t(14,0), DAY_END=t(21,0), PX_PER_MIN=1.3;
+const dayHeight=(DAY_END-DAY_START)*PX_PER_MIN;
+
+function buildLegend(){
+  document.getElementById('legend').innerHTML = Object.values(subjects).map(s=>
+    `<span><i style="background:var(--${s.cls==='math'?'teal':s.cls==='eng'?'amber':s.cls==='chem'?'plum':s.cls})"></i> ${s.name}</span>`
+  ).join('');
+}
+
+function buildCalendar(){
+  const usedDays=[...new Set(Object.values(groups).map(g=>g.day))].sort((a,b)=>a-b);
+  const grid=document.getElementById('calGrid');
+  let html=`<div class="cal-axis" style="height:${dayHeight+34}px;">`;
+  for(let m=DAY_START;m<=DAY_END;m+=60) html+=`<div class="hr" style="top:${34+(m-DAY_START)*PX_PER_MIN}px">${fmt(m)}</div>`;
+  html+=`</div>`;
+  if(usedDays.length===0){ grid.innerHTML = html + `<div class="empty" style="padding:30px;">لا توجد مجموعات مجدولة بعد</div>`; return; }
+  usedDays.forEach(d=>{
+    html+=`<div class="cal-day"><div class="cal-day-head">${DAYS[d]}</div><div class="cal-body" style="height:${dayHeight}px;">`;
+    for(let m=DAY_START;m<=DAY_END;m+=60) html+=`<div class="cal-line" style="top:${(m-DAY_START)*PX_PER_MIN}px"></div>`;
+    Object.entries(groups).filter(([id,g])=>g.day===d).forEach(([id,g])=>{
+      const sub=subjects[g.subjectId]; const top=(g.start-DAY_START)*PX_PER_MIN, h=(g.end-g.start)*PX_PER_MIN;
+      html+=`<div class="block ${sub.cls}" style="top:${top}px;height:${h}px" onclick="showGroupInfo('${id}')"><b>${g.name}</b>${fmt(g.start)}–${fmt(g.end)}<br>${teachers[sub.teacherId]?teachers[sub.teacherId].name:'—'}</div>`;
+    });
+    html+=`</div></div>`;
+  });
+  grid.innerHTML=html;
+}
+
+window.showGroupInfo=function(id){
+  const g=groups[id], sub=subjects[g.subjectId];
+  const roster=studentsInGroup(id).map(sid=>students[sid].name);
+  openModal(`
+    <div class="avatar">${sub.name[0]}</div>
+    <h3>${g.name}</h3>
+    <div class="sub">${sub.name} (${teachers[sub.teacherId]?teachers[sub.teacherId].name:'—'}) · ${DAYS[g.day]} · ${fmt(g.start)}–${fmt(g.end)} · ${g.kind}</div>
+    <div class="roster"><b>الطلاب المسجلين (${roster.length}):</b><br>${roster.join('، ') || '—'}</div>
+    <div class="form-actions">
+      <button class="btn ghost" onclick="closeModal()">إغلاق</button>
+      <button class="btn teal" onclick="openGroupForm('${id}')">تعديل المجموعة</button>
+    </div>
+  `);
+}
+
+/* =========================================================
+   FORM BUILDERS — shared bits
+   ========================================================= */
+function timeOptions(selected){
+  let out='';
+  for(let m=DAY_START;m<=DAY_END;m+=30) out+=`<option value="${m}" ${m==selected?'selected':''}>${fmt(m)}</option>`;
+  return out;
+}
+function dayOptions(selected){
+  return DAYS.map((d,i)=>`<option value="${i}" ${i==selected?'selected':''}>${d}</option>`).join('');
+}
+
+/* ---------- TEACHERS ---------- */
+window.openTeacherForm=function(id){
+  const t0 = id ? teachers[id] : {name:''};
+  openModal(`
+    <h3>${id?'تعديل مدرس':'إضافة مدرس'}</h3>
+    <div class="field"><label>اسم المدرس</label><input id="f_name" value="${t0.name}"></div>
+    <div class="form-actions">
+      <button class="btn ghost" onclick="closeModal()">إلغاء</button>
+      <button class="btn teal" onclick="saveTeacher('${id||''}')">حفظ</button>
+    </div>
+  `);
+}
+window.saveTeacher=function(id){
+  const name=document.getElementById('f_name').value.trim();
+  if(!name){ alert('اكتب اسم المدرس'); return; }
+  if(id){ teachers[id].name=name; } else { teachers[newTeacherId()]={name}; }
+  closeModal(); buildManagement(); buildCalendar();
+}
+window.deleteTeacher=function(id){
+  const hasSubjects=Object.values(subjects).some(s=>s.teacherId===id);
+  if(hasSubjects){ alert('لا يمكن حذف هذا المدرس لأن فيه مواد مرتبطة بيه — غيّر أو احذف المواد دي الأول.'); return; }
+  if(!confirm('تأكيد حذف المدرس؟')) return;
+  delete teachers[id]; buildManagement();
+}
+
+/* ---------- SUBJECTS ---------- */
+window.openSubjectForm=function(id){
+  if(Object.keys(teachers).length===0){ alert('أضف مدرس الأول قبل ما تضيف مادة.'); return; }
+  const s0 = id ? subjects[id] : {name:'', teacherId:Object.keys(teachers)[0], price:''};
+  openModal(`
+    <h3>${id?'تعديل مادة':'إضافة مادة'}</h3>
+    <div class="field"><label>اسم المادة</label><input id="f_name" value="${s0.name}"></div>
+    <div class="field"><label>المدرس المسؤول</label><select id="f_teacher">
+      ${Object.entries(teachers).map(([tid,tc])=>`<option value="${tid}" ${tid===s0.teacherId?'selected':''}>${tc.name}</option>`).join('')}
+    </select></div>
+    <div class="field"><label>سعر الكورس كامل (جنيه)</label><input id="f_price" type="number" value="${s0.price}"></div>
+    <div class="form-actions">
+      <button class="btn ghost" onclick="closeModal()">إلغاء</button>
+      <button class="btn teal" onclick="saveSubject('${id||''}')">حفظ</button>
+    </div>
+  `);
+}
+window.saveSubject=function(id){
+  const name=document.getElementById('f_name').value.trim();
+  const teacherId=document.getElementById('f_teacher').value;
+  const price=Number(document.getElementById('f_price').value||0);
+  if(!name||price<=0){ alert('اكتب اسم المادة وسعر صحيح'); return; }
+  if(id){ subjects[id].name=name; subjects[id].teacherId=teacherId; subjects[id].price=price; }
+  else { const cls=PALETTE[Object.keys(subjects).length % PALETTE.length]; subjects[newSubjectId()]={name,cls,teacherId,price}; }
+  closeModal(); buildManagement(); buildCalendar(); buildLegend();
+}
+window.deleteSubject=function(id){
+  const hasGroups=Object.values(groups).some(g=>g.subjectId===id);
+  if(hasGroups){ alert('لا يمكن حذف هذه المادة لأن فيه مجموعات مرتبطة بيها — غيّر أو احذف المجموعات دي الأول.'); return; }
+  if(!confirm('تأكيد حذف المادة؟')) return;
+  delete subjects[id]; buildManagement(); buildCalendar(); buildLegend();
+}
+
+/* ---------- GROUPS ---------- */
+window.openGroupForm=function(id){
+  if(Object.keys(subjects).length===0){ alert('أضف مادة الأول قبل ما تضيف مجموعة.'); return; }
+  const g0 = id ? groups[id] : {name:'', subjectId:Object.keys(subjects)[0], day:0, start:t(16,0), end:t(18,0), kind:'عادية'};
+  openModal(`
+    <h3>${id?'تعديل مجموعة':'إضافة مجموعة'}</h3>
+    <div class="field"><label>اسم المجموعة</label><input id="f_name" value="${g0.name}"></div>
+    <div class="field"><label>المادة</label><select id="f_subject">
+      ${Object.entries(subjects).map(([sid,s])=>`<option value="${sid}" ${sid===g0.subjectId?'selected':''}>${s.name}</option>`).join('')}
+    </select></div>
+    <div class="field"><label>اليوم</label><select id="f_day">${dayOptions(g0.day)}</select></div>
+    <div class="field two">
+      <div><label>من الساعة</label><select id="f_start">${timeOptions(g0.start)}</select></div>
+      <div><label>لحد الساعة</label><select id="f_end">${timeOptions(g0.end)}</select></div>
+    </div>
+    <div class="field"><label>نوع الحصة</label><select id="f_kind">
+      ${['عادية','تعويضية','زيادة'].map(k=>`<option ${k===g0.kind?'selected':''}>${k}</option>`).join('')}
+    </select></div>
+    <div class="form-actions">
+      <button class="btn ghost" onclick="closeModal()">إلغاء</button>
+      <button class="btn teal" onclick="saveGroup('${id||''}')">حفظ</button>
+    </div>
+  `);
+}
+window.saveGroup=function(id){
+  const name=document.getElementById('f_name').value.trim();
+  const subjectId=document.getElementById('f_subject').value;
+  const day=Number(document.getElementById('f_day').value);
+  const start=Number(document.getElementById('f_start').value);
+  const end=Number(document.getElementById('f_end').value);
+  const kind=document.getElementById('f_kind').value;
+  if(!name){ alert('اكتب اسم المجموعة'); return; }
+  if(end<=start){ alert('وقت النهاية لازم يكون بعد وقت البداية'); return; }
+  if(id){ Object.assign(groups[id], {name,subjectId,day,start,end,kind}); }
+  else { groups[newGroupId()]={name,subjectId,day,start,end,kind}; }
+  closeModal(); buildManagement(); buildCalendar();
+}
+window.deleteGroup=function(id){
+  const roster=studentsInGroup(id);
+  if(roster.length>0){
+    if(!confirm(`فيه ${roster.length} طالب مسجلين في المجموعة دي، حذفها هيشيل تسجيلهم فيها. متأكد؟`)) return;
+    roster.forEach(sid=>{ students[sid].enroll = students[sid].enroll.filter(e=>e.groupId!==id); });
+  } else if(!confirm('تأكيد حذف المجموعة؟')) return;
+  delete groups[id]; closeModal(); buildManagement(); buildCalendar(); buildScanSim();
+}
+
+/* ---------- STUDENTS ---------- */
+window.openStudentForm=function(){
+  openModal(`
+    <h3>إضافة طالب</h3>
+    <div class="field"><label>اسم الطالب</label><input id="f_name"></div>
+    <div class="form-actions">
+      <button class="btn ghost" onclick="closeModal()">إلغاء</button>
+      <button class="btn teal" onclick="saveNewStudent()">حفظ وفتح ملف الطالب</button>
+    </div>
+  `);
+}
+window.saveNewStudent=function(){
+  const name=document.getElementById('f_name').value.trim();
+  if(!name){ alert('اكتب اسم الطالب'); return; }
+  const id=newStudentId(); students[id]={name, enroll:[]};
+  buildManagement(); buildScanSim();
+  openStudentEditor(id);
+}
+window.deleteStudent=function(id){
+  if(!confirm('تأكيد حذف الطالب؟')) return;
+  delete students[id]; closeModal(); buildManagement(); buildScanSim();
+}
+window.renameStudent=function(id,val){ students[id].name=val.trim()||students[id].name; buildManagement(); buildScanSim(); }
+
+window.openStudentEditor=function(id){
+  const s=students[id];
+  const enrolledIds=new Set(s.enroll.map(e=>e.groupId));
+  const available=Object.entries(groups).filter(([gid])=>!enrolledIds.has(gid));
+  const rows=s.enroll.map(e=>{
+    const g=groups[e.groupId]; if(!g) return '';
+    const sub=subjects[g.subjectId]; const price=sub.price; const bal=price-e.paid;
+    return `<div class="enroll-row">
+      <div class="info"><b>${sub.name} — ${g.name.split(' - ')[1]||g.kind}</b>${fmt(g.start)}–${fmt(g.end)} · ${DAYS[g.day]} ·
+        <span class="${bal<=0?'bal-ok':'bal-due'}">${bal<=0?'مدفوع بالكامل':'متبقي '+bal+' ج'}</span></div>
+      <input type="number" value="${e.paid}" onchange="updatePaid('${id}','${e.groupId}',this.value)">
+      <button class="icon-btn" title="إلغاء التسجيل" onclick="removeEnrollment('${id}','${e.groupId}')">✕</button>
+    </div>`;
+  }).join('') || `<div class="empty">مش مسجل في أي مجموعة</div>`;
+
+  const addRow = available.length ? `
+    <div class="field two">
+      <select id="f_enroll_group">${available.map(([gid,g])=>{const sub=subjects[g.subjectId]; return `<option value="${gid}">${sub.name} — ${g.name.split(' - ')[1]||g.kind} (${DAYS[g.day]} ${fmt(g.start)})</option>`}).join('')}</select>
+      <button class="btn amber" onclick="addEnrollment('${id}')">+ تسجيل</button>
+    </div>` : `<div class="empty">مسجل بالفعل في كل المجموعات المتاحة</div>`;
+
+  openModal(`
+    <h3>ملف الطالب</h3>
+    <div class="field"><label>الاسم</label><input value="${s.name}" onchange="renameStudent('${id}', this.value)"></div>
+    <hr class="sep">
+    <b style="font-size:13px;">المواد المسجل فيها</b>
+    <div style="margin-top:8px;">${rows}</div>
+    <hr class="sep">
+    <b style="font-size:13px;">تسجيل في مجموعة جديدة</b>
+    <div style="margin-top:8px;">${addRow}</div>
+    <div class="form-actions">
+      <button class="btn warn" onclick="deleteStudent('${id}')">حذف الطالب</button>
+      <button class="btn ghost" onclick="closeModal()">إغلاق</button>
+    </div>
+  `);
+}
+window.updatePaid=function(sid,gid,val){
+  const e=students[sid].enroll.find(e=>e.groupId===gid); e.paid=Number(val||0);
+  buildManagement(); openStudentEditor(sid);
+}
+window.removeEnrollment=function(sid,gid){
+  if(!confirm('إلغاء تسجيل الطالب في هذه المجموعة؟')) return;
+  students[sid].enroll = students[sid].enroll.filter(e=>e.groupId!==gid);
+  buildManagement(); openStudentEditor(sid);
+}
+window.addEnrollment=function(sid){
+  const gid=document.getElementById('f_enroll_group').value;
+  const newGroup=groups[gid];
+  const conflicts=students[sid].enroll
+    .map(e=>groups[e.groupId])
+    .filter(g=>g && groupsOverlap(g,newGroup));
+  if(conflicts.length){
+    const msg='⚠ تعارض في الميعاد: الطالب ده عنده حصة تانية في نفس التوقيت تقريبًا ('+
+      conflicts.map(g=>subjects[g.subjectId].name+' '+fmt(g.start)+'-'+fmt(g.end)).join('، ')+
+      ').\nتسجّله في المجموعة الجديدة برضه؟';
+    if(!confirm(msg)) return;
+  }
+  students[sid].enroll.push({groupId:gid, paid:0});
+  buildManagement(); buildScanSim(); openStudentEditor(sid);
+}
+
+/* =========================================================
+   MANAGEMENT LISTS
+   ========================================================= */
+function buildManagement(){
+  document.getElementById('teacherList').innerHTML = Object.entries(teachers).map(([id,tc])=>{
+    const mySubs=Object.entries(subjects).filter(([sid,s])=>s.teacherId===id);
+    return `<div class="card"><div class="card-head"><div>
+      <b>${tc.name}</b><div class="meta">${mySubs.length?mySubs.map(([sid,s])=>s.name).join('، '):'لا يوجد مواد بعد'}</div>
+      ${mySubs.map(([sid,s])=>`<span class="tag ${s.cls}">${s.name}</span>`).join('')}
+      </div>
+      <div><button class="icon-btn" onclick="openTeacherForm('${id}')">✏️</button><button class="icon-btn" onclick="deleteTeacher('${id}')">🗑</button></div>
+    </div></div>`;
+  }).join('') || `<div class="empty">لا يوجد مدرسين</div>`;
+
+  document.getElementById('subjectList').innerHTML = Object.entries(subjects).map(([id,sub])=>{
+    const myGroups=Object.values(groups).filter(g=>g.subjectId===id);
+    return `<div class="card"><div class="card-head"><div>
+      <b>${sub.name}</b><div class="meta">المدرس: ${teachers[sub.teacherId]?teachers[sub.teacherId].name:'—'} · السعر: ${sub.price} ج · ${myGroups.length} مجموعة/حصة</div>
+      <span class="tag ${sub.cls}">${sub.name}</span>
+      </div>
+      <div><button class="icon-btn" onclick="openSubjectForm('${id}')">✏️</button><button class="icon-btn" onclick="deleteSubject('${id}')">🗑</button></div>
+    </div></div>`;
+  }).join('') || `<div class="empty">لا يوجد مواد</div>`;
+
+  document.getElementById('groupList').innerHTML = Object.entries(groups).map(([id,g])=>{
+    const sub=subjects[g.subjectId]; const roster=studentsInGroup(id);
+    return `<div class="card"><div class="card-head"><div>
+      <b>${g.name}</b><div class="meta">${DAYS[g.day]} · ${fmt(g.start)}–${fmt(g.end)} · ${g.kind} · ${roster.length} طالب</div>
+      <span class="tag ${sub?sub.cls:''}">${sub?sub.name:'—'}</span>
+      </div>
+      <div><button class="icon-btn" onclick="openGroupForm('${id}')">✏️</button><button class="icon-btn" onclick="deleteGroup('${id}')">🗑</button></div>
+    </div></div>`;
+  }).join('') || `<div class="empty">لا يوجد مجموعات</div>`;
+
+  document.getElementById('studentList').innerHTML = Object.entries(students).map(([sid,st])=>{
+    const lines = st.enroll.map(e=>{
+      const g=groups[e.groupId]; if(!g) return '';
+      const sub=subjects[g.subjectId]; const bal=sub.price-e.paid;
+      return `${sub.name} — <span class="${bal<=0?'bal-ok':'bal-due'}">${bal<=0?'مدفوع بالكامل':'متبقي '+bal+' ج'}</span>`;
+    }).filter(Boolean).join('<br>') || 'مش مسجل في أي مادة';
+    return `<div class="card"><div class="card-head"><div>
+      <b>${st.name}</b><div class="meta">${lines}</div>
+      </div>
+      <div><button class="icon-btn" onclick="openStudentEditor('${sid}')">✏️</button><button class="icon-btn" onclick="deleteStudent('${sid}')">🗑</button></div>
+    </div></div>`;
+  }).join('') || `<div class="empty">لا يوجد طلاب</div>`;
+}
+
+/* =========================================================
+   TABS
+   ========================================================= */
+document.querySelectorAll('nav button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* =========================================================
+   SCANNER (يوم الأحد، الوقت التجريبي 4:15 م)
+   ========================================================= */
+const NOW_DAY=0, NOW_MIN=t(16,15);
+const log=document.getElementById('log'), scanInput=document.getElementById('scanInput');
+
+function buildScanSim(){
+  const simRow=document.getElementById('simRow');
+  simRow.innerHTML='';
+  Object.entries(students).forEach(([id,s])=>{
+    const b=document.createElement('button');
+    b.className='sim-btn';
+    b.innerHTML='محاكاة مسح: '+s.name+'<small>'+id+'</small>';
+    b.onclick=()=>handleScan(id);
+    simRow.appendChild(b);
+  });
+}
+scanInput.addEventListener('keydown', e=>{
+  if(e.key==='Enter'){
+    const code=scanInput.value.trim(); scanInput.value='';
+    if(students[code]) handleScan(code);
+    else if(code) alert('كود غير معروف. جرّب أحد الأكواد الظاهرة تحت.');
+  }
+});
+
+function enrollmentsActiveNow(student){
+  return student.enroll.filter(e=>{ const g=groups[e.groupId]; return g && g.day===NOW_DAY && NOW_MIN>=g.start && NOW_MIN<=g.end; });
+}
+function handleScan(id){
+  const student=students[id]; const active=enrollmentsActiveNow(student);
+  if(active.length===1) registerAndShow(student, active[0]);
+  else if(active.length>1) showConflictPicker(student, active);
+  else showNoActiveSession(student);
+}
+function initials(name){ return name.trim().split(' ')[0][0]; }
+
+function registerAndShow(student, enrollment){
+  const g=groups[enrollment.groupId], sub=subjects[g.subjectId], price=sub.price, bal=price-enrollment.paid;
+  const payBlock = bal>0 ? `
+    <div class="pay-box"><div class="row"><span>المتبقي من ${sub.name}</span><b>${bal} جنيه</b></div>
+    <div class="pay-inputs"><input id="payAmount" type="number" value="${bal}"><button class="btn amber" onclick="confirmPayment()">تسجيل دفعة</button></div></div>`
+    : `<div class="paid-banner">✓ ${sub.name} مدفوعة بالكامل</div>`;
+  openModal(`
+    <div class="avatar">${initials(student.name)}</div>
+    <h3>${student.name}</h3>
+    <div class="sub">${sub.name} — ${g.name.split(' - ')[1]||g.kind} · ${fmt(g.start)}–${fmt(g.end)}</div>
+    <div class="confirm-tick">✓ تم تسجيل الحضور تلقائيًا</div>
+    ${payBlock}
+    <button class="btn ghost block" onclick="closeModal()">إغلاق</button>
+  `);
+  window.__pending={student, enrollment};
+  addLog(student, g, sub, bal);
+}
+window.confirmPayment=function(){
+  const amount=Number(document.getElementById('payAmount').value||0);
+  const {student, enrollment}=window.__pending;
+  if(amount>0){ enrollment.paid+=amount; registerAndShow(student, enrollment); buildManagement(); }
+}
+function addLog(student, g, sub, bal){
+  const empty=log.querySelector('.empty'); if(empty) empty.remove();
+  const row=document.createElement('div'); row.className='log-row';
+  row.innerHTML=`<div><b>${student.name}</b><div class="meta">${sub.name} · ${g.name.split(' - ')[1]||g.kind} · ${fmt(g.start)}–${fmt(g.end)}</div></div>
+    <span class="pill ${bal<=0?'ok':'due'}">${bal<=0?'مدفوع بالكامل':'متبقي '+bal+' ج'}</span>`;
+  log.prepend(row);
+}
+function showConflictPicker(student, enrollments){
+  const choices=enrollments.map((e,i)=>{ const g=groups[e.groupId], sub=subjects[g.subjectId];
+    return `<button class="choice-btn" onclick="resolveConflict(${i})"><b>${sub.name} — ${g.name.split(' - ')[1]||g.kind}</b><span>${fmt(g.start)}–${fmt(g.end)}</span></button>`; }).join('');
+  openModal(`<div class="avatar">${initials(student.name)}</div><h3>${student.name}</h3>
+    <div class="warn-banner">⚠ الطالب مسجّل في أكتر من حصة دلوقتي — اختار الحصة الصح</div>
+    <div class="choice-list">${choices}</div>`);
+  window.__conflict={student, enrollments};
+}
+window.resolveConflict=function(i){ const {student, enrollments}=window.__conflict; registerAndShow(student, enrollments[i]); }
+function showNoActiveSession(student){
+  const choices=student.enroll.map((e,i)=>{ const g=groups[e.groupId]; if(!g) return ''; const sub=subjects[g.subjectId];
+    return `<button class="choice-btn" onclick="manualAttend(${i})"><b>${sub.name} — ${g.name.split(' - ')[1]||g.kind}</b><span>${DAYS[g.day]} · ${fmt(g.start)}–${fmt(g.end)}</span></button>`; }).join('') || `<div class="empty">الطالب مش مسجل في أي مجموعة</div>`;
+  openModal(`<div class="avatar">${initials(student.name)}</div><h3>${student.name}</h3>
+    <div class="warn-banner">⚠ مفيش حصة شغالة دلوقتي لهذا الطالب — اختار يدويًا لو عايز تسجّل حضور</div>
+    <div class="choice-list">${choices}</div>
+    <button class="btn ghost block" onclick="closeModal()">إلغاء</button>`);
+  window.__manual=student;
+}
+window.manualAttend=function(i){ registerAndShow(window.__manual, window.__manual.enroll[i]); }
+
+/* =========================================================
+   INIT
+   ========================================================= */
+buildLegend(); buildCalendar(); buildManagement(); buildScanSim();
+</script>
+</body>
+</html>
